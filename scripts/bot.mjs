@@ -10,6 +10,7 @@ const token = `bot-${code}-${botName}-0000000000000000`;
 let room = null;
 let busyVersion = -1;
 let ws;
+let startTimer = null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -26,6 +27,9 @@ function connect() {
       console.log('Race over:', m.view.log.slice(-1)[0]);
       setTimeout(() => process.exit(0), 2000);
     }
+    // If the bot is hosting, start once someone has joined.
+    if (!m.view && m.hostId === m.you && m.players.length >= 2 && !startTimer)
+      startTimer = setTimeout(() => ws.send(JSON.stringify({ t: 'start' })), 4000);
     tick();
   };
   ws.onclose = () => setTimeout(connect, 2000);
