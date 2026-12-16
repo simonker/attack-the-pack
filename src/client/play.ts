@@ -37,7 +37,14 @@ export function fieldsFor(v: PlayerView, me: string, cardId: string, ctx: Ctx, a
   switch (card.kind) {
     case 'rider': {
       const me_ = v.players.find((p) => p.id === me)!;
-      const f: Field = { key: 'replace', label: me_.riders.length >= 5 ? 'Swap out (team is full)' : 'Swap out a rider (optional)', options: opt(mine) };
+      const f: Field = {
+        key: 'replace',
+        label: `${me_.riders.length >= 5 ? 'Swap out (team is full)' : 'Swap out a rider (optional)'}. The new rider always starts in the Peloton, even if the one you drop was in the Break.`,
+        options: opt(mine).map((o) => {
+          const r = mine.find((x) => x.r.cardId === o.value)!.r;
+          return { ...o, label: `${o.label}${r.group === 'break' ? ' · in the Break' : ''}` };
+        }),
+      };
       if (me_.riders.length < 5) f.options.unshift({ value: '', label: 'No swap' });
       return [f];
     }
