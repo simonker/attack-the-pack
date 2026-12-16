@@ -1,0 +1,47 @@
+{
+  "abilityOrder": ["mountain", "hill", "cobbles", "flat"],
+  "riders": [
+    {"name":"Alan","type":"Climber","mountain":5,"hill":5,"cobbles":0,"flat":2},
+    {"name":"Bob","type":"Climber","mountain":4,"hill":3,"cobbles":1,"flat":3},
+    {"name":"Claus","type":"Climber","mountain":4,"hill":4,"cobbles":0,"flat":2},
+    {"name":"Duke","type":"Climber","mountain":5,"hill":4,"cobbles":1,"flat":2},
+    {"name":"Greg","type":"Climber","mountain":2,"hill":3,"cobbles":2,"flat":2},
+    {"name":"Adrienne","type":"Puncheur","mountain":5,"hill":4,"cobbles":1,"flat":3},
+    {"name":"Alexis","type":"Puncheur","mountain":3,"hill":4,"cobbles":1,"flat":1},
+    {"name":"Jan","type":"Puncheur","mountain":2,"hill":4,"cobbles":2,"flat":2},
+    {"name":"Nathan","type":"Puncheur","mountain":4,"hill":5,"cobbles":2,"flat":2},
+    {"name":"Neo","type":"Puncheur","mountain":1,"hill":3,"cobbles":2,"flat":2},
+    {"name":"Simon","type":"Puncheur","mountain":1,"hill":4,"cobbles":2,"flat":3},
+    {"name":"Amy","type":"Rouleur","mountain":1,"hill":3,"cobbles":5,"flat":4},
+    {"name":"Andre","type":"Rouleur","mountain":1,"hill":2,"cobbles":3,"flat":2},
+    {"name":"Kayo","type":"Rouleur","mountain":1,"hill":3,"cobbles":3,"flat":3},
+    {"name":"Sebastien","type":"Rouleur","mountain":2,"hill":1,"cobbles":2,"flat":3},
+    {"name":"Tom","type":"Rouleur","mountain":1,"hill":3,"cobbles":5,"flat":3},
+    {"name":"Daven","type":"Sprinter","mountain":1,"hill":2,"cobbles":3,"flat":4},
+    {"name":"Marco","type":"Sprinter","mountain":1,"hill":2,"cobbles":1,"flat":5},
+    {"name":"Moreno","type":"Sprinter","mountain":2,"hill":2,"cobbles":1,"flat":3},
+    {"name":"Nalani","type":"Sprinter","mountain":1,"hill":3,"cobbles":1,"flat":4},
+    {"name":"Otto","type":"Sprinter","mountain":1,"hill":1,"cobbles":1,"flat":4},
+    {"name":"Ringo","type":"Sprinter","mountain":2,"hill":2,"cobbles":2,"flat":5}
+  ],
+  "roads": [
+    {"surface":"mountain","copies":3},{"surface":"hill","copies":3},
+    {"surface":"flat","copies":3},{"surface":"cobbles","copies":2}
+  ],
+  "actions": [
+    {"name":"Empty Bottle","copies":3,"text":"Affected rider's abilities are -1. Discard if rider is affected by Feed Zone or Energy Gel."},
+    {"name":"Puncture","copies":2,"text":"Move a rider from the break to the peloton."},
+    {"name":"Bridge the Gap","copies":2,"text":"One of your riders joins the break from the peloton (fresh)."},
+    {"name":"Feed Zone","copies":2,"text":"Refresh all riders and discard all empty bottles in play. Cannot be played in the final kilometre."},
+    {"name":"Race Radio","copies":2,"text":"Pick a card at random from another player's hand and play immediately if possible. If not, show everyone and put in your hand."},
+    {"name":"Rain","copies":2,"text":"Each player discards one of their riders with the lowest ability for the current road surface."},
+    {"name":"Wheelsucker","copies":2,"text":"Your rider gains abilities (not inc. bonuses) of another chosen rider in the same group. Discard at the start of your next turn."}
+  ],
+  "reactions": [
+    {"name":"Energy Gel","copies":4,"text":"Refresh rider, discard any empty bottles or give +1 to a rider participating in an attack or the sprint."},
+    {"name":"Domestique","copies":2,"text":"Swap any exhaustion or effect to a team-mate in the same group or give +1 to a rider participating in an attack or the sprint."},
+    {"name":"Headwind","copies":2,"text":"The break loses 3 minutes or give -2 to a rider participating in an attack, defence or the sprint."},
+    {"name":"Tailwind","copies":2,"text":"The break gains 3 minutes or give +2 to a rider participating in an attack, defence or the sprint."},
+    {"name":"Panache","copies":2,"text":"Your rider is immune to effects and becoming exhausted until the start of this player's next turn."}
+  ]
+}
