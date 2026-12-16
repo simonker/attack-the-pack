@@ -136,6 +136,8 @@ export interface GameState {
   sprintResults: SprintResult[] | null;
   winners: string[] | null;
   rngState: number;
+  /** Draw deck size when the race started: the race distance, for the profile. */
+  startDeck?: number;
   log: string[];
 }
 

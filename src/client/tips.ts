@@ -6,7 +6,7 @@ export interface Tip {
 }
 
 const TIPS: Record<string, string> = {
-  firstTurn: "You have 3 orders. Drawing cards, playing cards and attacking each use one. When you're done, you draw 2 and keep up to 5.",
+  firstTurn: "You're the Directeur Sportif in the team car, and you give 3 team orders a turn. Each of these is one order: play a card, draw a card, attack, refresh a tired rider, or chase or pull on the gap. Then you draw 2 and keep up to 5.",
   road: "Changing the road changes every rider's numbers. Play the road your team is strongest on before you attack.",
   attack: 'Your leader gets tired, but up to 2 supporters stay fresh. More riders means a bigger gap.',
   respond: "Join to get your riders into the Break, defend to stop it, or let it go. Joining or defending tires your riders.",

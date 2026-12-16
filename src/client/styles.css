@@ -126,3 +126,32 @@ input, select { font: inherit; padding: 10px 12px; border-radius: 10px; border: 
   .team-name { width: auto; padding-top: 0; }
   .rider { width: 100px; }
 }
+
+/* Last move / your move */
+.lastmove, .yourmove { margin: 0 12px 8px; padding: 8px 12px; border-radius: 10px; background: white; display: flex; gap: 10px; align-items: baseline; }
+.yourmove { background: var(--ink); color: white; }
+.lastmove .label, .yourmove .label { flex-shrink: 0; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+
+/* Race profile */
+.profile { margin: 10px 12px; padding: 10px 12px 8px; background: white; border-radius: 14px; }
+.track { position: relative; height: 34px; margin: 18px 6px 4px; }
+.track::before { content: ''; position: absolute; left: 0; right: 0; top: 15px; height: 6px; border-radius: 3px; background: #dfe5ea; }
+.road-mountain .track::before { background: repeating-linear-gradient(90deg, #b9c7b0 0 14px, #9fb197 14px 16px); }
+.road-hill .track::before { background: #c9e2b5; }
+.road-cobbles .track::before { background: repeating-linear-gradient(90deg, #c8c3bb 0 5px, #a9a39a 5px 7px); }
+.road-flat .track::before { background: #cfd8df; }
+.done { position: absolute; left: 0; top: 15px; height: 6px; border-radius: 3px; background: var(--blue); }
+.gapband { position: absolute; top: 12px; height: 12px; background: rgba(224, 50, 47, 0.25); border-radius: 3px; }
+.marker { position: absolute; top: 9px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 0 2px var(--ink); }
+.marker span { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.7rem; font-weight: 800; }
+.marker.pel { background: var(--blue); }
+.marker.brk { background: var(--red); }
+.marker.brk span { bottom: auto; top: 20px; }
+.finish { position: absolute; right: -6px; top: 4px; width: 10px; height: 28px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, white 0 50%) 0 0 / 6px 6px; border: 1px solid var(--ink); }
+.profile-legend { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-top: 14px; }
+.marker.edge-left span { left: 0; transform: none; }
+.marker.edge-right span { left: auto; right: 0; transform: none; }
+.rider { width: 110px; }
+.ab { width: 21px; }
+@media (max-width: 560px) { .rider { width: 108px; } .team-riders { gap: 5px; } }

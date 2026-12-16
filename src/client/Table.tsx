@@ -84,8 +84,18 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
     if (phase.kind === 'handDiscard') return `${name(v, phase.player)} is discarding`;
     if (phase.kind === 'rainChoice') return 'Rain: dropping riders';
     if (phase.kind === 'forcedPlay') return `${name(v, phase.player)} must play a Race Radio card`;
-    return myTurn ? `Your turn · ${3 - v.ordersUsed} order${3 - v.ordersUsed === 1 ? '' : 's'} left` : `${active.name}'s turn`;
+    return myTurn ? `Your turn · ${3 - v.ordersUsed} team order${3 - v.ordersUsed === 1 ? '' : 's'} left` : `${active.name}'s turn`;
   })();
+
+  const lastMove = lastMoveText(v);
+  const yourMove = yourMoveText(v, me, canReact, !!forced);
+
+  // Rider-specific moves for the current selection (one of your fresh riders).
+  const one = selMine.length === 1 ? selMine[0] : null;
+  const oneAb = one ? Math.max(0, abilityOf(v, one)) : 0;
+  const iAmUpTheRoad = mine.riders.some((r) => r.group === 'break');
+  const canGap = myTurn && !v.gapChangedThisTurn && v.gap > 0 && one && !one.exhausted;
+  const attackLabel = hasBreakNow(v) ? 'Bridge to the Break' : 'Attack';
 
   return (
     <div className="table">
@@ -108,10 +118,25 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
         </label>
       </header>
 
+      <RaceProfile v={v} />
+
       <div className="turn">
         {status}
         {offline && <span className="offline"> · reconnecting…</span>}
       </div>
+
+      {lastMove && (
+        <div className="lastmove">
+          <span className="label">Last move</span>
+          {lastMove}
+        </div>
+      )}
+      {yourMove && (
+        <div className="yourmove">
+          <span className="label">Your move</span>
+          {yourMove}
+        </div>
+      )}
 
       {tip && (
         <div className="tip" role="note">
@@ -221,26 +246,32 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
 
         {myTurn && !card && (
           <div className="panel">
-            <p className="muted">Tap riders to select them (first = attack leader), or tap a card in your hand.</p>
             <div className="buttons">
-              <button
-                disabled={v.attackedThisTurn || !selMine.length || selMine.length > 3 || selMine.some((r) => r.group !== 'peloton' || r.exhausted)}
-                onClick={() => act({ type: 'attack', lead: sel[0], supporters: sel.slice(1) })}
-              >
-                Attack{selMine.length ? ` (${selMine.length})` : ''}
-              </button>
-              <button
-                disabled={v.gapChangedThisTurn || !v.gap || selMine.length !== 1 || selMine[0].exhausted}
-                onClick={() => act({ type: 'changeGap', rider: sel[0], direction: 'up' })}
-              >
-                Extend gap
-              </button>
-              <button
-                disabled={v.gapChangedThisTurn || !v.gap || selMine.length !== 1 || selMine[0].exhausted}
-                onClick={() => act({ type: 'changeGap', rider: sel[0], direction: 'down' })}
-              >
-                Cut gap
-              </button>
+              {(!selMine.length || selMine.every((r) => r.group === 'peloton')) && (
+                <button
+                  disabled={v.attackedThisTurn || !selMine.length || selMine.length > 3 || selMine.some((r) => r.exhausted)}
+                  onClick={() => act({ type: 'attack', lead: sel[0], supporters: sel.slice(1) })}
+                  title="Your selected riders go off the front. The first one leads and gets tired; up to 2 supporters stay fresh."
+                >
+                  {attackLabel}
+                  {selMine.length ? ` with ${selMine.length}` : ''}
+                </button>
+              )}
+              {canGap && one!.group === 'break' && (
+                <button onClick={() => act({ type: 'changeGap', rider: sel[0], direction: 'up' })}>
+                  Pull on the front: +{oneAb} min (tires {v.cards[one!.cardId].name})
+                </button>
+              )}
+              {canGap && one!.group === 'peloton' && !iAmUpTheRoad && (
+                <button onClick={() => act({ type: 'changeGap', rider: sel[0], direction: 'down' })}>
+                  Chase: −{Math.min(oneAb, v.gap)} min (tires {v.cards[one!.cardId].name})
+                </button>
+              )}
+              {canGap && one!.group === 'peloton' && iAmUpTheRoad && (
+                <button onClick={() => act({ type: 'changeGap', rider: sel[0], direction: 'up' })}>
+                  Block the chase: +{oneAb} min (tires {v.cards[one!.cardId].name})
+                </button>
+              )}
               <button disabled={!v.deck} onClick={() => act({ type: 'draw' })}>
                 Draw a card
               </button>
@@ -428,6 +459,83 @@ function Results({ v }: { v: PlayerView }) {
       <a className="button" href="/">
         New race
       </a>
+    </div>
+  );
+}
+
+function abilityOf(v: PlayerView, r: RiderInPlay) {
+  const src = v.cards[r.wheelsucker?.copyOf ?? r.cardId];
+  return src.kind === 'rider' ? Math.max(0, src.abilities[v.road] - r.bottles) : 0;
+}
+
+function hasBreakNow(v: PlayerView) {
+  return v.players.some((p) => p.riders.some((r) => r.group === 'break'));
+}
+
+/** The latest meaningful event, skipping "X's turn." markers. */
+function lastMoveText(v: PlayerView): string | null {
+  const lines = v.log.filter((l) => !/'s turn\.$/.test(l));
+  if (!lines.length) return null;
+  const last = lines[lines.length - 1];
+  // Pair an attack's result with its outcome line for context.
+  const prev = lines[lines.length - 2];
+  return prev && /^Attack \d+ vs/.test(last) ? `${prev} ${last}` : last;
+}
+
+/** What this player can do right now, in plain words. */
+function yourMoveText(v: PlayerView, me: string, canReact: boolean, forced: boolean): string | null {
+  const ph = v.phase;
+  const myTurn = v.players[v.active].id === me;
+  if (ph.kind === 'finished') return null;
+  if (forced) return 'Race Radio: you must play the card you picked up. Choose its target below.';
+  if (ph.kind === 'attackResponse' && ph.player === me)
+    return 'Select up to 3 of your fresh riders, then Join the attack or Defend against it. Or let them go.';
+  if (ph.kind === 'reaction' && canReact)
+    return 'You can play a reaction card from your hand for free right now, or pass.';
+  if (ph.kind === 'handDiscard' && ph.player === me) return `You have too many cards. Pick ${ph.count} to discard.`;
+  if (ph.kind === 'rainChoice' && ph.choices[me]) return "It's raining. Choose which of your riders to drop.";
+  if (ph.kind === 'turn' && myTurn) {
+    const left = 3 - v.ordersUsed;
+    return `You're the DS in the team car: give up to ${left} more team order${left === 1 ? '' : 's'}. Tap riders to attack${
+      v.gap ? ', chase or pull' : ''
+    }, tap a card to play it, draw a card, or end your turn.`;
+  }
+  return null;
+}
+
+const edge = (pct: number) => (pct < 18 ? 'edge-left' : pct > 82 ? 'edge-right' : '');
+
+/** A strip from start to finish showing the Peloton, the Break, the gap and the distance left. */
+function RaceProfile({ v }: { v: PlayerView }) {
+  const total = Math.max(v.startDeck ?? 0, v.deck + v.gap, 1);
+  const done = total - v.deck - v.gap;
+  const pel = (done / total) * 100;
+  const brk = ((done + v.gap) / total) * 100;
+  const breakOn = hasBreakNow(v);
+  const counts = (group: 'break' | 'peloton') => v.players.reduce((t, p) => t + p.riders.filter((r) => r.group === group).length, 0);
+  return (
+    <div className={`profile road-${v.road}`} aria-label="Race profile">
+      <div className="track">
+        <div className="done" style={{ width: `${pel}%` }} />
+        {breakOn && <div className="gapband" style={{ left: `${pel}%`, width: `${brk - pel}%` }} />}
+        <div className={`marker pel ${edge(pel)}`} style={{ left: `${pel}%` }} title="Peloton">
+          <span>Peloton ({counts('peloton')})</span>
+        </div>
+        {breakOn && (
+          <div className={`marker brk ${edge(brk)}`} style={{ left: `${brk}%` }} title="Break">
+            <span>
+              Break ({counts('break')}) +{v.gap}′
+            </span>
+          </div>
+        )}
+        <div className="finish" title="Finish" />
+      </div>
+      <div className="profile-legend">
+        <span>
+          {SURFACE_ICON[v.road]} {SURFACE_LABEL[v.road]}
+        </span>
+        <span>{v.finalKm ? 'Final kilometre!' : `${v.deck} cards to the finish`}</span>
+      </div>
     </div>
   );
 }

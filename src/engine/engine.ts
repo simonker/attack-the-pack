@@ -91,6 +91,7 @@ export function newGame(opts: NewGameOptions): GameState {
     sprintResults: null,
     winners: null,
     rngState: rng,
+    startDeck: deck.length,
     log: [],
   };
   void removed; // cards removed in a 2-player game are out of the race
