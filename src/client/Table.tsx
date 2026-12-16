@@ -99,6 +99,14 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
     const t = setTimeout(() => act({ type: 'pass' }), 1500 + Math.random() * 2000);
     return () => clearTimeout(t);
   }, [canReact, noReactions, v.version]);
+  const [drawerOpen, setDrawerOpenState] = useState(() => {
+    const saved = localStorage.getItem('atp.drawer');
+    return saved ? saved === 'open' : window.innerWidth >= 1000;
+  });
+  const setDrawerOpen = (o: boolean) => {
+    setDrawerOpenState(o);
+    localStorage.setItem('atp.drawer', o ? 'open' : 'closed');
+  };
   const lastMove = lastMoveText(v);
   const needsMe =
     myTurn ||
@@ -124,7 +132,7 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
   const attackLabel = hasBreakNow(v) ? 'Bridge to the Break' : 'Attack';
 
   return (
-    <div className="table">
+    <div className={`table ${drawerOpen ? 'with-drawer' : ''}`}>
       <header className="bar">
         <div className={`road road-${v.road}`}>
           <span className="icon">{SURFACE_ICON[v.road]}</span>
@@ -139,40 +147,59 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
           </div>
         )}
         {v.finalKm && <div className="flamme">Final km</div>}
-        <span className={`hstatus ${needsMe ? 'me' : ''}`}>{needsMe ? 'Your move' : status}</span>
+        <span className={`hstatus ${needsMe ? 'me' : ''}`}>
+          {myTurn ? `Your turn · ${3 - v.ordersUsed} order${3 - v.ordersUsed === 1 ? '' : 's'} left` : needsMe ? 'Your move' : status}
+          {offline && ' · reconnecting…'}
+        </span>
         <button className="sound" onClick={() => setSoundOn(!soundOn)} title={soundOn ? 'Mute' : 'Sound on'}>
           {soundOn ? '🔔' : '🔕'}
         </button>
-        <label className="tips-toggle">
-          <input type="checkbox" checked={tipsOn} onChange={(e) => setTipsOn(e.target.checked)} /> Tips
-        </label>
+        <button className={`drawer-btn ${drawerOpen ? 'on' : ''}`} onClick={() => setDrawerOpen(!drawerOpen)}>
+          Race info
+        </button>
       </header>
 
+      <aside className={`drawer ${drawerOpen ? 'open' : ''}`} aria-label="Race info">
+        <div className="drawer-head">
+          <b>Race info</b>
+          <label className="tips-toggle">
+            <input type="checkbox" checked={tipsOn} onChange={(e) => setTipsOn(e.target.checked)} /> Tips
+          </label>
+          <button className="secondary close" onClick={() => setDrawerOpen(false)}>
+            Close
+          </button>
+        </div>
+        {yourMove && (
+          <div className="yourmove">
+            <span className="label">Your move</span>
+            {yourMove}
+          </div>
+        )}
+        {lastMove && (
+          <div className="lastmove">
+            <span className="label">Last move</span>
+            {lastMove}
+          </div>
+        )}
+        {tip && (
+          <div className="tip" role="note">
+            <span>{tip.text}</span>
+            <button onClick={() => dismissTip(tip.id)}>Got it</button>
+          </div>
+        )}
+        <div className="log">
+          <span className="label">Race log</span>
+          {v.log.slice(-12).reverse().map((l, i) => (
+            <p key={v.log.length - i}>{l}</p>
+          ))}
+        </div>
+      </aside>
+
       <RaceProfile v={v} />
-
-      <div className="turn">
-        {status}
-        {offline && <span className="offline"> · reconnecting…</span>}
-      </div>
-
-      {lastMove && (
-        <div className="lastmove">
-          <span className="label">Last move</span>
-          {lastMove}
-        </div>
-      )}
-      {yourMove && (
-        <div className="yourmove">
-          <span className="label">Your move</span>
-          {yourMove}
-        </div>
-      )}
-
-      {tip && (
-        <div className="tip" role="note">
-          <span>{tip.text}</span>
-          <button onClick={() => dismissTip(tip.id)}>Got it</button>
-        </div>
+      {!drawerOpen && lastMove && (
+        <button className="lastline" onClick={() => setDrawerOpen(true)}>
+          <span className="label">Last move</span> {lastMove}
+        </button>
       )}
 
       <section className={`group break ${hasBreak ? '' : 'empty'}`}>
@@ -288,6 +315,19 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
                   {selMine.length ? ` with ${selMine.length}` : ''}
                 </button>
               )}
+              {myTurn && selMine.length > 0 && selMine.every((r) => r.group === 'peloton') && !v.attackedThisTurn && (
+                <p className="odds">
+                  Your riders: <b>{selMine.reduce((t, r) => t + abilityOf(v, r), 0)}</b>.{' '}
+                  {hasBreakNow(v) ? (
+                    <>
+                      To bridge you need at least the gap (<b>{v.gap}</b>) after defence.
+                    </>
+                  ) : (
+                    <>Anything above their defence makes a Break.</>
+                  )}{' '}
+                  Best possible defence: <b>{bestDefence(v, me)}</b>.
+                </p>
+              )}
               {canGap && one!.group === 'break' && (
                 <button onClick={() => act({ type: 'changeGap', rider: sel[0], direction: 'up' })}>
                   Pull on the front: +{oneAb} min (tires {v.cards[one!.cardId].name})
@@ -382,11 +422,6 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
         </div>
       </section>
 
-      <section className="log">
-        {v.log.slice(-8).reverse().map((l, i) => (
-          <p key={v.log.length - i}>{l}</p>
-        ))}
-      </section>
     </div>
   );
 }
@@ -532,6 +567,23 @@ function ping() {
 function abilityOf(v: PlayerView, r: RiderInPlay) {
   const src = v.cards[r.wheelsucker?.copyOf ?? r.cardId];
   return src.kind === 'rider' ? Math.max(0, src.abilities[v.road] - r.bottles) : 0;
+}
+
+/** The strongest defence any single rival could make: their 3 best fresh riders on this road. */
+function bestDefence(v: PlayerView, me: string) {
+  return Math.max(
+    0,
+    ...v.players
+      .filter((p) => p.id !== me)
+      .map((p) =>
+        p.riders
+          .filter((r) => !r.exhausted)
+          .map((r) => abilityOf(v, r))
+          .sort((a, b) => b - a)
+          .slice(0, 3)
+          .reduce((t, n) => t + n, 0),
+      ),
+  );
 }
 
 function hasBreakNow(v: PlayerView) {
