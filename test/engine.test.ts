@@ -42,10 +42,14 @@ describe('setup', () => {
 });
 
 describe('orders', () => {
-  it('allows 3 orders per turn', () => {
+  it('allows 3 orders per turn, then ends the turn automatically', () => {
     let s = scenario({ riders: { a: ['Alan'], b: ['Bob'] } });
-    s = run(s, [['a', { type: 'draw' }], ['a', { type: 'draw' }], ['a', { type: 'draw' }]]);
-    expect(() => applyAction(s, 'a', { type: 'draw' })).toThrow(/3 orders/);
+    s = run(s, [['a', { type: 'draw' }], ['a', { type: 'draw' }]]);
+    expect(s.players[s.active].id).toBe('a');
+    s = applyAction(s, 'a', { type: 'draw' });
+    // The turn ends automatically after the third order.
+    expect(s.players[s.active].id).toBe('b');
+    expect(s.players[0].hand).toHaveLength(5);
   });
 
   it("rejects moves out of turn", () => {

@@ -2,7 +2,7 @@ import { Action, GameState, RuleError, applyAction, newGame, viewFor, windowPlay
 import type { ClientMessage, LobbyPlayer, ServerMessage } from '../src/shared/protocol';
 
 /** Seconds each reaction window stays open before everyone still deciding auto-passes. */
-const REACTION_SECONDS = 15;
+const REACTION_SECONDS = 25;
 
 interface Seat {
   id: string;

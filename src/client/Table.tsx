@@ -62,6 +62,10 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
   const selMine = sel.map(myRider).filter(Boolean) as RiderInPlay[];
   const ctx = v.window?.context ?? 'order';
   const fields = card ? fieldsFor(v, me, card, ctx === 'order' ? 'order' : ctx, answers) : [];
+  useEffect(() => {
+    const single = fields.find((f) => answers[f.key] === undefined && f.options.length === 1 && f.key !== 'replace');
+    if (single) setAnswers((a) => ({ ...a, [single.key]: single.options[0].value }));
+  }, [fields, answers]);
   const complete = fields.every((f) => answers[f.key] !== undefined && (answers[f.key] !== '' || f.key === 'replace'));
   const cardObj = card ? v.cards[card] : null;
 
@@ -88,6 +92,20 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
   })();
 
   const lastMove = lastMoveText(v);
+  const needsMe =
+    myTurn ||
+    canReact ||
+    !!forced ||
+    (phase.kind === 'attackResponse' && phase.player === me) ||
+    (phase.kind === 'handDiscard' && phase.player === me) ||
+    (phase.kind === 'rainChoice' && !!phase.choices[me]);
+  const [soundOn, setSoundOn] = useState(localStorage.getItem('atp.sound') !== 'off');
+  useEffect(() => localStorage.setItem('atp.sound', soundOn ? 'on' : 'off'), [soundOn]);
+  const [wasNeeded, setWasNeeded] = useState(false);
+  useEffect(() => {
+    if (needsMe && !wasNeeded && soundOn) ping();
+    setWasNeeded(needsMe);
+  }, [needsMe]);
   const yourMove = yourMoveText(v, me, canReact, !!forced);
 
   // Rider-specific moves for the current selection (one of your fresh riders).
@@ -113,6 +131,10 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
           </div>
         )}
         {v.finalKm && <div className="flamme">Final km</div>}
+        <span className={`hstatus ${needsMe ? 'me' : ''}`}>{needsMe ? 'Your move' : status}</span>
+        <button className="sound" onClick={() => setSoundOn(!soundOn)} title={soundOn ? 'Mute' : 'Sound on'}>
+          {soundOn ? '🔔' : '🔕'}
+        </button>
         <label className="tips-toggle">
           <input type="checkbox" checked={tipsOn} onChange={(e) => setTipsOn(e.target.checked)} /> Tips
         </label>
@@ -272,7 +294,7 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
                   Block the chase: +{oneAb} min (tires {v.cards[one!.cardId].name})
                 </button>
               )}
-              <button disabled={!v.deck} onClick={() => act({ type: 'draw' })}>
+              <button disabled={!v.deck || v.ordersUsed >= 3} onClick={() => act({ type: 'draw' })}>
                 Draw a card
               </button>
               <button className="secondary" onClick={() => act({ type: 'endTurn' })}>
@@ -286,19 +308,21 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
           <div className="panel play">
             <CardFace card={cardObj} />
             {fields.map((f) => (
-              <label key={f.key} className="field">
+              <div key={f.key} className="field">
                 <span>{f.label}</span>
-                <select value={answers[f.key] ?? '__'} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}>
-                  <option value="__" disabled>
-                    Choose…
-                  </option>
+                <div className="chips">
                   {f.options.map((o) => (
-                    <option key={o.value} value={o.value}>
+                    <button
+                      key={o.value}
+                      className={`chip ${answers[f.key] === o.value ? 'on' : ''}`}
+                      onClick={() => setAnswers(trimAnswers(fields, { ...answers, [f.key]: o.value }, f.key))}
+                    >
                       {o.label}
-                    </option>
+                    </button>
                   ))}
-                </select>
-              </label>
+                  {!f.options.length && <em className="muted">No legal choice right now.</em>}
+                </div>
+              </div>
             ))}
             <div className="buttons">
               <button disabled={!complete} onClick={playSelected}>
@@ -394,7 +418,11 @@ function RiderCard({ v, r, picked, onClick }: { v: PlayerView; r: RiderInPlay; p
   const src = v.cards[r.wheelsucker?.copyOf ?? r.cardId];
   if (c.kind !== 'rider' || src.kind !== 'rider') return null;
   return (
-    <button className={`rider ${r.exhausted ? 'exhausted' : ''} ${picked >= 0 ? 'picked' : ''}`} onClick={onClick} title={r.exhausted ? 'Exhausted' : 'Fresh'}>
+    <button
+      className={`rider ${r.exhausted ? 'exhausted' : ''} ${picked >= 0 ? 'picked' : ''}`}
+      onClick={onClick}
+      title={`${c.name}, ${c.riderType}${r.exhausted ? ' (tired)' : ''}\n${SURFACES.map((s) => `${SURFACE_LABEL[s]} ${Math.max(0, src.abilities[s] - r.bottles)}`).join(' · ')}\nRiding on ${SURFACE_LABEL[v.road]}: ${Math.max(0, src.abilities[v.road] - r.bottles)}`}
+    >
       {picked >= 0 && <span className="pick-n">{picked === 0 ? 'Lead' : picked + 1}</span>}
       <span className="rname">{c.name}</span>
       <span className="rtype">{c.riderType}</span>
@@ -461,6 +489,35 @@ function Results({ v }: { v: PlayerView }) {
       </a>
     </div>
   );
+}
+
+/** Clears answers that depend on a field the player just changed. */
+function trimAnswers(fields: { key: string }[], answers: Record<string, string>, changed: string) {
+  const idx = fields.findIndex((f) => f.key === changed);
+  const keep = new Set(fields.slice(0, idx + 1).map((f) => f.key));
+  return Object.fromEntries(Object.entries(answers).filter(([k]) => keep.has(k) || !fields.some((f) => f.key === k)));
+}
+
+let audio: AudioContext | null = null;
+/** A short two-note ping when it's your move. */
+function ping() {
+  try {
+    audio ??= new AudioContext();
+    const t = audio.currentTime;
+    [880, 1320].forEach((f, i) => {
+      const o = audio!.createOscillator();
+      const g = audio!.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + i * 0.12);
+      g.gain.exponentialRampToValueAtTime(0.2, t + i * 0.12 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + 0.18);
+      o.connect(g).connect(audio!.destination);
+      o.start(t + i * 0.12);
+      o.stop(t + i * 0.12 + 0.2);
+    });
+  } catch {
+    /* audio not available */
+  }
 }
 
 function abilityOf(v: PlayerView, r: RiderInPlay) {
@@ -535,6 +592,15 @@ function RaceProfile({ v }: { v: PlayerView }) {
           {SURFACE_ICON[v.road]} {SURFACE_LABEL[v.road]}
         </span>
         <span>{v.finalKm ? 'Final kilometre!' : `${v.deck} cards to the finish`}</span>
+      </div>
+      <div className="ab-legend">
+        Rider skills:{' '}
+        {SURFACES.map((s) => (
+          <span key={s} className={s === v.road ? 'now' : ''}>
+            {SURFACE_ICON[s]} {SURFACE_LABEL[s]}
+          </span>
+        ))}
+        <em>The highlighted number is the one that counts on this road.</em>
       </div>
     </div>
   );

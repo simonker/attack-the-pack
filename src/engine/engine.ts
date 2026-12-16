@@ -214,6 +214,8 @@ export function applyAction(state: GameState, playerId: string, action: Action):
       doForcedPlay(s, playerId, action);
       break;
   }
+  // Nothing else can be done once all 3 team orders are used, so the turn ends by itself.
+  if (s.phase.kind === 'turn' && s.ordersUsed >= MAX_ORDERS) endTurn(s);
   s.version++;
   return s;
 }
