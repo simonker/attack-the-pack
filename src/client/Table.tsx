@@ -444,7 +444,7 @@ function RiderCard({ v, r, picked, onClick }: { v: PlayerView; r: RiderInPlay; p
         ))}
       </span>
       <span className="badges">
-        {r.exhausted && <em className="b-ex">Tired</em>}
+        {r.exhausted && <em className="b-ex">Tired{r.tiredBy ? `: ${r.tiredBy}` : ''}</em>}
         {r.bottles > 0 && <em className="b-bottle">Bottle ×{r.bottles}</em>}
         {r.panacheUntil && <em className="b-pan">Panache</em>}
         {r.wheelsucker && <em className="b-wheel">On {v.cards[r.wheelsucker.copyOf].name}'s wheel</em>}

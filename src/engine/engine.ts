@@ -333,12 +333,15 @@ function refreshByDiscard(s: GameState, pid: string, discardId: string, riderId:
   takeFromHand(p, discardId);
   s.discard.push(discardId);
   r.exhausted = false;
+  r.tiredBy = undefined;
   s.refreshedThisTurn = true;
   log(s, `${p.name} discards a card to refresh ${cardName(s, riderId)}.`);
 }
 
-function exhaust(r: RiderInPlay) {
-  if (r.panacheUntil === null) r.exhausted = true;
+function exhaust(r: RiderInPlay, reason: string) {
+  if (r.panacheUntil !== null) return;
+  r.exhausted = true;
+  r.tiredBy = reason;
 }
 
 function changeGap(s: GameState, pid: string, riderId: string, direction: 'up' | 'down') {
@@ -348,7 +351,7 @@ function changeGap(s: GameState, pid: string, riderId: string, direction: 'up' |
   if (!r) throw new RuleError('Use one of your own riders.');
   if (r.exhausted) throw new RuleError('That rider is exhausted.');
   const amount = ability(s, r);
-  exhaust(r);
+  exhaust(r, direction === 'up' ? (r.group === 'break' ? 'pulled on the front' : 'blocked the chase') : 'chased');
   s.gapChangedThisTurn = true;
   const moved = moveGap(s, direction === 'up' ? amount : -amount);
   log(s, `${p.name} uses ${cardName(s, riderId)} to ${direction === 'up' ? 'extend' : 'cut'} the gap by ${Math.abs(moved)} (now ${s.gap.length}).`);
@@ -407,7 +410,7 @@ function startAttack(s: GameState, pid: string, lead: string, supporters: string
     if (r.group !== 'peloton') throw new RuleError('Attacks are made from the Peloton.');
     if (r.exhausted) throw new RuleError(`${cardName(s, id)} is exhausted.`);
   }
-  exhaust(p.riders.find((x) => x.cardId === lead)!);
+  exhaust(p.riders.find((x) => x.cardId === lead)!, 'led the attack');
   s.attackedThisTurn = true;
   const order = clockwiseFrom(s, pid).slice(1).map((x) => x.id);
   s.attack = {
@@ -420,7 +423,12 @@ function startAttack(s: GameState, pid: string, lead: string, supporters: string
     defenders: {},
   };
   s.boosts = {};
-  log(s, `${p.name} attacks with ${ids.map((id) => cardName(s, id)).join(', ')}${s.attack.bridging ? ' to bridge to the Break' : ''}!`);
+  const follow = supporters.map((id) => cardName(s, id));
+  log(
+    s,
+    `${p.name} launches an attack${s.attack.bridging ? ' to bridge to the Break' : ''} with ${cardName(s, lead)} (now tired from leading).` +
+      (follow.length ? ` ${follow.join(' & ')} follow${follow.length === 1 ? 's' : ''}!` : ''),
+  );
   nextResponder(s);
 }
 
@@ -450,7 +458,7 @@ function doAttackResponse(s: GameState, pid: string, a: Extract<Action, { type: 
       if (a.mode === 'defend' && !s.rulings.defendersFromAnyGroup && r.group !== 'peloton')
         throw new RuleError('Only riders in the Peloton can defend.');
     }
-    ids.forEach((id) => exhaust(p.riders.find((x) => x.cardId === id)!));
+    ids.forEach((id) => exhaust(p.riders.find((x) => x.cardId === id)!, a.mode === 'join' ? 'joined the attack' : 'defended'));
     if (a.mode === 'join') s.attack!.joiners[pid] = ids;
     else s.attack!.defenders[pid] = ids;
   }
@@ -725,6 +733,8 @@ function resolveCard(s: GameState, item: StackItem, ctx: Ctx) {
         if (p.what === 'exhaustion') {
           from.exhausted = false;
           to.exhausted = true;
+          to.tiredBy = 'took the strain for a teammate';
+          from.tiredBy = undefined;
         } else {
           from.bottles--;
           to.bottles++;

@@ -51,6 +51,8 @@ export interface RiderInPlay {
   cardId: string;
   group: Group;
   exhausted: boolean;
+  /** Why the rider is tired, for display. */
+  tiredBy?: string;
   bottles: number;
   /** Panache: immune until the start of this player's next turn. */
   panacheUntil: string | null;
