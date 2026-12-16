@@ -10,3 +10,5 @@ npm install
 npm test        # unit tests plus random full races
 npm run typecheck
 ```
+
+Cloudflare deploys `main` automatically: https://attack-the-pack.simon-c6c.workers.dev
