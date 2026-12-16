@@ -1,6 +1,7 @@
 // A computer rider that joins a live race over WebSocket and plays sensibly within the rules.
 // Usage: node scripts/bot.mjs <host> <RACE CODE> [name]
 const [host, code, botName = 'Claude'] = process.argv.slice(2);
+const minPlayers = Number(process.env.MIN_PLAYERS || 2);
 if (!host || !code) {
   console.error('Usage: node scripts/bot.mjs <host> <RACE CODE> [name]');
   process.exit(1);
@@ -28,7 +29,7 @@ function connect() {
       setTimeout(() => process.exit(0), 2000);
     }
     // If the bot is hosting, start once someone has joined.
-    if (!m.view && m.hostId === m.you && m.players.length >= 2 && !startTimer)
+    if (!m.view && m.hostId === m.you && m.players.length >= minPlayers && !startTimer)
       startTimer = setTimeout(() => ws.send(JSON.stringify({ t: 'start' })), 4000);
     tick();
   };
@@ -232,6 +233,31 @@ function forcedPlay(v, id) {
   return { type: 'playCard', cardId: id, params: c.name === 'Panache' ? { target: any } : { mode: 'refresh', target: any } };
 }
 
+// Race Radio forced a card the heuristics couldn't place: try every possible target until one is legal.
+function tryForced(v, id) {
+  const all = v.players.flatMap((p) => p.riders.map((r) => r.cardId));
+  const mine = me(v).riders.map((r) => r.cardId);
+  const c = [];
+  for (const x of all) {
+    c.push({ target: x }, { mode: 'refresh', target: x }, { mode: 'boost', target: x });
+    for (const y of all) c.push({ target: x, source: y });
+  }
+  for (const x of mine)
+    for (const y of mine)
+      if (x !== y) for (const what of ['exhaustion', 'bottle']) c.push({ mode: 'swap', from: x, to: y, what });
+  c.push({}, { mode: 'gap' });
+  for (const p of v.players) if (p.id !== room.you) c.push({ targetPlayer: p.id });
+  const version = v.version;
+  let i = 0;
+  const next = () => {
+    if (room.view?.version !== version || i >= c.length) return;
+    act({ type: 'playCard', cardId: id, params: c[i++] });
+    setTimeout(next, 250);
+  };
+  console.log('forced: trying', c.length, 'targets');
+  next();
+}
+
 async function tick() {
   const v = room?.view;
   if (!v || busyVersion === v.version) return;
@@ -249,6 +275,7 @@ async function tick() {
   setTimeout(() => {
     if (room.view?.version === v.version) {
       const ph = room.view.phase.kind;
+      if (ph === 'forcedPlay') return tryForced(room.view, room.view.phase.cardId);
       const fallback = ph === 'reaction' ? { type: 'pass' } : ph === 'attackResponse' ? { type: 'attackResponse', mode: 'pass' } : { type: 'endTurn' };
       console.log('fallback ->', JSON.stringify(fallback));
       act(fallback);

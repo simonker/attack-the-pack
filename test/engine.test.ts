@@ -262,6 +262,14 @@ describe('cards and reactions', () => {
     expect(s.road).toBe('hill');
     expect(s.ordersUsed).toBe(1); // the forced play is free
   });
+
+  it('never gets stuck: a forced card with no legal play left goes into the hand', () => {
+    let s = scenario({ road: 'flat', riders: { a: ['Alan'], b: ['Marco'] }, hands: { a: ['reaction-domestique-1'] } });
+    s = { ...s, phase: { kind: 'forcedPlay', player: 'a', cardId: 'reaction-domestique-1' } };
+    s = applyAction(s, 'a', { type: 'endTurn' });
+    expect(s.phase.kind).not.toBe('forcedPlay');
+    expect(s.players[0].hand).toContain('reaction-domestique-1');
+  });
 });
 
 describe('final kilometre and sprint', () => {

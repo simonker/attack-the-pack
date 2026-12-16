@@ -809,6 +809,11 @@ function doForcedPlay(s: GameState, pid: string, a: Action) {
   const ph = s.phase as Extract<GameState['phase'], { kind: 'forcedPlay' }>;
   const cardId = ph.cardId;
   s.phase = { kind: 'turn' };
+  // Safety valve: if the card can no longer be played legally, it simply stays in the hand.
+  if (!hasLegalPlay(s, pid, cardId)) {
+    log(s, `${player(s, pid).name} can't play ${cardName(s, cardId)} after all, so it goes into their hand.`);
+    return;
+  }
   if (a.type === 'playRider' && a.cardId === cardId) playRider(s, pid, cardId, a.replace);
   else if (a.type === 'playRoad' && a.cardId === cardId) playRoad(s, pid, cardId);
   else if (a.type === 'playCard' && a.cardId === cardId) playCardAsOrder(s, pid, cardId, a.params ?? {});
