@@ -1,0 +1,128 @@
+:root {
+  --blue: #1e88d9;
+  --blue-dark: #135f9c;
+  --red: #e0322f;
+  --yellow: #ffe21a;
+  --ink: #141414;
+  --paper: #ffffff;
+  --grey: #eef1f4;
+  --muted: #5f6b76;
+  --display: 'Arial Black', 'Helvetica Neue', Impact, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--grey);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, .button {
+  font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px;
+  background: var(--blue); color: white; cursor: pointer; text-decoration: none; display: inline-block;
+}
+button:disabled { opacity: 0.35; cursor: not-allowed; }
+button.secondary { background: white; color: var(--ink); box-shadow: inset 0 0 0 2px #cdd5dc; }
+button.big { font-size: 1.15rem; padding: 14px 22px; }
+input, select { font: inherit; padding: 10px 12px; border-radius: 10px; border: 2px solid #cdd5dc; background: white; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.error { background: #fde3e2; color: #8a1715; padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+
+/* Home and lobby */
+.home { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px;
+  background: linear-gradient(160deg, var(--blue) 0%, var(--blue) 60%, var(--blue-dark) 100%); color: white; text-align: center; }
+.logo { font-family: var(--display); font-style: italic; text-transform: uppercase; line-height: 0.85; margin: 0;
+  font-size: clamp(3rem, 14vw, 5.5rem); transform: rotate(-8deg); letter-spacing: -0.02em; text-shadow: 4px 4px 0 var(--blue-dark); }
+.logo span { display: block; }
+.tagline { font-weight: 700; margin: 8px 0 0; }
+.home button.big { background: var(--yellow); color: var(--ink); }
+.join, .share { display: flex; gap: 8px; }
+.join input { width: 12rem; text-transform: none; }
+.share input { width: min(70vw, 22rem); }
+.lobby .muted { color: #d8ebfa; }
+.riders-list { list-style: none; padding: 0; margin: 0; font-size: 1.15rem; font-weight: 700; }
+.riders-list li { padding: 4px 0; }
+.riders-list em { font-weight: 400; opacity: 0.8; font-size: 0.85rem; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #9aa5ae; margin-right: 8px; vertical-align: middle; }
+.dot.on { background: #33d17a; }
+
+/* Table */
+.table { max-width: 960px; margin: 0 auto; padding-bottom: 40px; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; background: var(--blue); color: white; }
+.road { font-family: var(--display); font-style: italic; text-transform: uppercase; background: white; color: var(--ink);
+  padding: 4px 10px; border-radius: 8px; }
+.road .icon { margin-right: 6px; }
+.stat b { font-size: 1.1rem; }
+.stat.gap { background: var(--red); padding: 3px 9px; border-radius: 8px; }
+.flamme { background: var(--red); padding: 3px 9px; border-radius: 8px; font-weight: 800; text-transform: uppercase; }
+.tips-toggle { margin-left: auto; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.turn { padding: 10px 12px; font-weight: 800; font-size: 1.05rem; }
+.offline { color: var(--red); }
+.tip { margin: 0 12px 10px; padding: 10px 12px; background: var(--yellow); border-radius: 10px; display: flex; gap: 10px; align-items: center; }
+.tip span { flex: 1; }
+.tip button { background: var(--ink); padding: 6px 10px; }
+
+.group { margin: 0 12px 12px; padding: 10px; border-radius: 14px; background: white; }
+.group h2, .hand h2 { margin: 0 0 8px; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 1rem; }
+.group h2 small { font-family: system-ui, sans-serif; font-style: normal; text-transform: none; color: var(--red); margin-left: 6px; }
+.group.break { border-left: 6px solid var(--red); }
+.group.break.empty { opacity: 0.7; }
+.group.peloton { border-left: 6px solid var(--blue); }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.team { display: flex; gap: 8px; align-items: flex-start; }
+.team-name { width: 64px; flex-shrink: 0; font-weight: 800; font-size: 0.85rem; padding-top: 6px; overflow: hidden; text-overflow: ellipsis; }
+.team.mine .team-name { color: var(--blue); }
+.team-riders { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.rider { position: relative; width: 104px; padding: 8px 6px 6px; border-radius: 10px; background: white; color: var(--ink);
+  box-shadow: 0 0 0 2px #d9e0e6, 0 2px 0 #d9e0e6; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background-image: linear-gradient(135deg, transparent 88%, var(--blue) 88%); }
+.rider.exhausted { background-image: linear-gradient(135deg, transparent 88%, var(--red) 88%); opacity: 0.6; transform: rotate(-4deg); }
+.rider.picked { box-shadow: 0 0 0 3px var(--ink); opacity: 1; }
+.pick-n { position: absolute; top: -8px; right: -6px; background: var(--ink); color: white; font-size: 0.7rem; padding: 1px 6px; border-radius: 8px; }
+.rname { font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 0.9rem; line-height: 1; }
+.rtype { background: var(--yellow); font-size: 0.65rem; padding: 0 4px; font-weight: 700; text-transform: uppercase; }
+.abilities { display: flex; gap: 4px; margin-top: 4px; }
+.ab { display: flex; flex-direction: column; align-items: center; font-weight: 800; font-size: 0.85rem; width: 22px; border-radius: 6px; color: #8996a1; }
+.ab i { font-style: normal; font-size: 0.7rem; }
+.ab.now { background: var(--ink); color: white; }
+.badges { display: flex; flex-wrap: wrap; gap: 2px; min-height: 0; }
+.badges em { font-style: normal; font-size: 0.62rem; font-weight: 700; padding: 0 4px; border-radius: 4px; background: var(--grey); }
+.b-ex { background: #fde3e2 !important; color: #8a1715; }
+.b-pan { background: #f6d4f0 !important; }
+.b-boost { background: #d7f5e3 !important; }
+
+.players { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 12px; }
+.pchip { background: white; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; }
+.pchip.active { background: var(--ink); color: white; }
+
+.controls { margin: 0 12px 12px; }
+.panel { background: white; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 0 0 2px var(--ink); }
+.panel p { margin: 0 0 8px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-weight: 700; font-size: 0.9rem; }
+.clock { background: var(--red); color: white; border-radius: 6px; padding: 0 6px; font-weight: 800; }
+.stack p { background: var(--grey); padding: 6px 8px; border-radius: 8px; }
+.results h2 { font-family: var(--display); font-style: italic; text-transform: uppercase; margin: 0 0 8px; }
+
+.hand { margin: 0 12px 12px; }
+.cards { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; }
+.cardbtn { padding: 0; background: none; border-radius: 12px; flex-shrink: 0; }
+.cardbtn.picked .cardface { box-shadow: 0 0 0 3px var(--ink); transform: translateY(-6px); }
+.cardface { display: flex; flex-direction: column; gap: 4px; width: 150px; min-height: 120px; padding: 8px; border-radius: 12px;
+  background: white; color: var(--ink); text-align: left; box-shadow: 0 0 0 2px #d9e0e6; transition: transform 0.1s; }
+.cardface.small { width: 132px; min-height: 128px; }
+.ctag { align-self: flex-start; background: var(--yellow); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; padding: 1px 6px; }
+.cname { font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 1rem; line-height: 1; }
+.ctext { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; line-height: 1.25; }
+.k-road { background: linear-gradient(#eaf6e4, white); }
+.k-rider { background-image: linear-gradient(135deg, transparent 85%, var(--blue) 85%); }
+.panel.play .cardface { width: 100%; min-height: 0; margin-bottom: 4px; }
+
+.log { margin: 0 12px; font-size: 0.85rem; color: var(--muted); }
+.log p { margin: 2px 0; }
+.log p:first-child { color: var(--ink); font-weight: 700; }
+
+@media (max-width: 560px) {
+  .team { flex-direction: column; gap: 4px; }
+  .team-name { width: auto; padding-top: 0; }
+  .rider { width: 100px; }
+}
