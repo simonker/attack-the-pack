@@ -91,6 +91,14 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
     return myTurn ? `Your turn · ${3 - v.ordersUsed} team order${3 - v.ordersUsed === 1 ? '' : 's'} left` : `${active.name}'s turn`;
   })();
 
+  const noReactions = !(mine.hand ?? []).some((c) => v.cards[c].kind === 'reaction');
+  // With no reaction cards there's nothing to decide, so pass after a short, slightly random pause.
+  // The pause keeps opponents from reading your hand from how fast you pass.
+  useEffect(() => {
+    if (!canReact || !noReactions) return;
+    const t = setTimeout(() => act({ type: 'pass' }), 1500 + Math.random() * 2000);
+    return () => clearTimeout(t);
+  }, [canReact, noReactions, v.version]);
   const lastMove = lastMoveText(v);
   const needsMe =
     myTurn ||
@@ -208,7 +216,8 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
             {canReact ? (
               <>
                 <p className="muted">
-                  Pick a reaction card below, or pass. {secondsLeft !== null && <span className="clock">{secondsLeft}s</span>}
+                  {noReactions ? 'You have no reaction cards, so you pass automatically.' : 'Pick a reaction card below, or pass.'}{' '}
+                  {secondsLeft !== null && <span className="clock">{secondsLeft}s</span>}
                 </p>
                 {!card && (
                   <button className="secondary" onClick={() => act({ type: 'pass' })}>
