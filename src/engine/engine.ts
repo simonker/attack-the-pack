@@ -894,6 +894,7 @@ function startNextTurn(s: GameState) {
 
 function beginSprint(s: GameState) {
   const hasBreak = breakExists(s);
+  if (hasBreak) log(s, `The Break stays away by ${s.gap} min! Riders still in the Peloton are out of the sprint.`);
   for (const p of s.players) {
     for (const r of [...p.riders]) {
       if (r.exhausted) dropRider(s, p, r.cardId, '(exhausted)');
@@ -901,7 +902,9 @@ function beginSprint(s: GameState) {
     }
   }
   s.boosts = {};
-  log(s, 'The sprint is on! Last chance to play reactions.');
+  const out = s.players.filter((p) => !p.riders.length).map((p) => p.name);
+  const outText = out.length ? ` ${out.join(' and ')} ${out.length === 1 ? 'has' : 'have'} no riders left to sprint.` : '';
+  log(s, `The sprint is on!${outText} Last chance to play reactions.`);
   openWindow(s, 'sprint', []);
 }
 

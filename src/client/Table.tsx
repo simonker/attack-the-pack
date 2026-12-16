@@ -91,7 +91,9 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
     return myTurn ? `Your turn · ${3 - v.ordersUsed} team order${3 - v.ordersUsed === 1 ? '' : 's'} left` : `${active.name}'s turn`;
   })();
 
-  const noReactions = !(mine.hand ?? []).some((c) => v.cards[c].kind === 'reaction');
+  // Out of the sprint with no riders: reactions can't help you win, so treat it like having none.
+  const outOfSprint = v.window?.context === 'sprint' && !mine.riders.length;
+  const noReactions = outOfSprint || !(mine.hand ?? []).some((c) => v.cards[c].kind === 'reaction');
   // With no reaction cards there's nothing to decide, so pass after a short, slightly random pause.
   // The pause keeps opponents from reading your hand from how fast you pass.
   useEffect(() => {
@@ -209,7 +211,11 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
 
       <section className="group peloton">
         <h2>Peloton</h2>
-        <Riders v={v} rows={pelotonRiders} me={me} sel={sel} onPick={toggle} />
+        {pelotonRiders.length || !v.finalKm || !hasBreak ? (
+          <Riders v={v} rows={pelotonRiders} me={me} sel={sel} onPick={toggle} />
+        ) : (
+          <p className="muted">The Break stayed away, so every rider left in the Peloton was dropped from the sprint.</p>
+        )}
       </section>
 
       <section className="players">
@@ -232,7 +238,7 @@ export function Table({ view: v, me, players, deadline, act, error, clearError, 
         {phase.kind === 'reaction' && v.window && (
           <div className="panel">
             <div className="stack">
-              {v.window.stack.length === 0 && <p>{v.window.context === 'sprint' ? 'Boost your sprinter or slow a rival.' : 'Boost or hinder riders in this attack.'}</p>}
+              {v.window.stack.length === 0 && <p>{outOfSprint ? "You're out of the sprint: all your riders were dropped because they were left behind in the Peloton or exhausted. Passing for you." : v.window.context === 'sprint' ? 'Boost your sprinter or slow a rival.' : 'Boost or hinder riders in this attack.'}</p>}
               {v.window.stack.map((s, i) => (
                 <p key={i}>
                   <b>{name(v, s.player)}</b> played <b>{v.cards[s.cardId].name}</b>
@@ -608,6 +614,8 @@ function yourMoveText(v: PlayerView, me: string, canReact: boolean, forced: bool
   if (forced) return 'Race Radio: you must play the card you picked up. Choose its target below.';
   if (ph.kind === 'attackResponse' && ph.player === me)
     return 'Select up to 3 of your fresh riders, then Join the attack or Defend against it. Or let them go.';
+  if (ph.kind === 'reaction' && v.window?.context === 'sprint' && !v.players.find((p) => p.id === me)?.riders.length)
+    return "You're out of the sprint: your riders were all left behind in the Peloton (or exhausted), so they were dropped. Passing for you.";
   if (ph.kind === 'reaction' && canReact)
     return 'You can play a reaction card from your hand for free right now, or pass.';
   if (ph.kind === 'handDiscard' && ph.player === me) return `You have too many cards. Pick ${ph.count} to discard.`;
